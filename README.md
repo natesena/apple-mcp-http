@@ -61,7 +61,7 @@ git commit -m "Update apple-mcp to latest version"
 bun run dev
 
 # Run tests
-bun test
+bun test tests/integration/http-server.test.ts
 
 # Build for production
 bun run build
@@ -81,18 +81,158 @@ Environment variables:
 ## API Endpoints
 
 ### POST /mcp
-Main MCP JSON-RPC endpoint. Accepts JSON-RPC requests and returns either:
-- Single JSON response (Content-Type: application/json)
-- SSE stream (Content-Type: text/event-stream)
+Main MCP JSON-RPC endpoint. Accepts JSON-RPC requests and returns responses.
+
+**Headers:**
+- `Content-Type: application/json` (required)
+- `MCP-Protocol-Version: 2025-06-18` (required)
+- `Mcp-Session-Id: <uuid>` (required after initialization)
+
+**Request Example:**
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {
+      "name": "my-client",
+      "version": "1.0.0"
+    }
+  },
+  "id": 1
+}
+```
+
+**Response:**
+- Status: `200 OK` for requests
+- Status: `202 Accepted` for notifications
+- Header: `Mcp-Session-Id` (returned on initialize)
 
 ### GET /mcp
 Opens SSE stream for server-initiated messages.
 
+**Headers:**
+- `Accept: text/event-stream` (required)
+- `Mcp-Session-Id: <uuid>` (required)
+
+**Response:**
+- Status: `200 OK`
+- Content-Type: `text/event-stream`
+- Stream of JSON-RPC messages as SSE events
+
 ### GET /health
-Health check endpoint.
+Health check endpoint showing server status.
+
+**Response Example:**
+```json
+{
+  "status": "ok",
+  "sessions": 2,
+  "pendingRequests": 0,
+  "bridgeStatus": "running"
+}
+```
 
 ### DELETE /mcp
-Terminate session (requires Mcp-Session-Id header).
+Terminate session and clean up resources.
+
+**Headers:**
+- `Mcp-Session-Id: <uuid>` (required)
+
+**Response:**
+```json
+{
+  "success": true
+}
+```
+
+## Usage Examples
+
+### Basic MCP Client Flow
+
+1. **Initialize Session:**
+```bash
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {},
+      "clientInfo": {"name": "test", "version": "1.0"}
+    },
+    "id": 1
+  }'
+```
+
+Save the `Mcp-Session-Id` from the response header.
+
+2. **List Available Tools:**
+```bash
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -H "Mcp-Session-Id: <your-session-id>" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "tools/list",
+    "params": {},
+    "id": 2
+  }'
+```
+
+3. **Call a Tool:**
+```bash
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -H "Mcp-Session-Id: <your-session-id>" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "tools/call",
+    "params": {
+      "name": "get_contacts",
+      "arguments": {}
+    },
+    "id": 3
+  }'
+```
+
+4. **Open SSE Stream (optional):**
+```bash
+curl -N http://localhost:3000/mcp \
+  -H "Accept: text/event-stream" \
+  -H "Mcp-Session-Id: <your-session-id>"
+```
+
+5. **Terminate Session:**
+```bash
+curl -X DELETE http://localhost:3000/mcp \
+  -H "Mcp-Session-Id: <your-session-id>"
+```
+
+### Using with Claude Desktop
+
+Add to your Claude Desktop config (`~/Library/Application Support/Claude/claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "apple-mcp": {
+      "url": "http://localhost:3000/mcp",
+      "transport": {
+        "type": "http"
+      }
+    }
+  }
+}
+```
+
+Then restart Claude Desktop. The apple-mcp tools will be available in conversations.
 
 ## Security
 

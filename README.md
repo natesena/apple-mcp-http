@@ -4,7 +4,7 @@ HTTP wrapper for apple-mcp server, providing MCP Streamable HTTP transport on to
 
 ## Overview
 
-apple-mcp-http is a wrapper repository that adds HTTP/SSE transport capabilities to the apple-mcp server. It uses apple-mcp as a git submodule, allowing easy upstream updates while providing a web-compatible interface.
+HTTP wrapper for apple-mcp server, enabling remote access via HTTP/HTTPS transport. Use Tailscale to securely access your Mac's Apple apps from other computers with automatic HTTPS (required for Claude Code).
 
 ## Features
 
@@ -27,11 +27,27 @@ HTTP Client → POST /mcp → Session Manager → Message Router → Stdio Bridg
 SSE/JSON Response ← HTTP Client ← Message Router ← Stdio Bridge
 ```
 
+## Quick Start
+
+```bash
+# Clone and install
+git clone --recursive https://github.com/natesena/apple-mcp-http.git
+cd apple-mcp-http
+bun install
+
+# Start server
+bun run dev
+
+# Enable HTTPS via Tailscale (for remote access)
+tailscale funnel --bg 3001
+tailscale serve status  # Get your https://<hostname>.<tailnet>.ts.net URL
+```
+
 ## Installation
 
 ```bash
 # Clone with submodule
-git clone --recursive https://github.com/yourusername/apple-mcp-http.git
+git clone --recursive https://github.com/natesena/apple-mcp-http.git
 cd apple-mcp-http
 
 # Install dependencies
@@ -77,6 +93,37 @@ Environment variables:
 - `PORT` - HTTP server port (default: 3000)
 - `HOST` - Bind address (default: 127.0.0.1)
 - `NODE_ENV` - Environment (development/production)
+
+## Remote Access
+
+### Tailscale HTTPS Setup
+
+Tailscale provides secure HTTPS access for remote computers, required for Claude Code and recommended for any remote access.
+
+**On server Mac:**
+```bash
+tailscale funnel --bg 3001
+tailscale serve status  # Note your URL
+```
+
+**On client computer:**
+Use the HTTPS URL in MCP clients. Claude Code example:
+```json
+{
+  "mcpServers": {
+    "apple-mcp-http": {
+      "url": "https://<hostname>.<tailnet>.ts.net/mcp",
+      "transport": { "type": "http" }
+    }
+  }
+}
+```
+
+**Benefits:**
+- Secure remote access across your Tailscale network
+- Automatic HTTPS with valid certificates (required for Claude Code)
+- No port forwarding or firewall configuration
+- Stable URL persists across restarts
 
 ## API Endpoints
 

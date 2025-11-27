@@ -35,13 +35,27 @@ git clone --recursive https://github.com/natesena/apple-mcp-http.git
 cd apple-mcp-http
 bun install
 
-# Start server
+# Option 1: Custom HTTP wrapper (full features)
 bun run dev
 
+# Option 2: mcp-proxy (with API key auth)
+bun run mcp-proxy
+
 # Enable HTTPS via Tailscale (for remote access)
-tailscale funnel --bg 3001
+tailscale funnel --bg 3000
 tailscale serve status  # Get your https://<hostname>.<tailnet>.ts.net URL
 ```
+
+## Transport Options
+
+This repo provides two ways to expose apple-mcp over HTTP:
+
+| Method | Command | Best For |
+|--------|---------|----------|
+| **Custom Wrapper** | `bun run dev` | Full control, rate limiting, DNS protection |
+| **mcp-proxy** | `bun run mcp-proxy` | API key auth, dual endpoints |
+
+See [MCP_PROXY.md](./MCP_PROXY.md) for mcp-proxy documentation.
 
 ## Installation
 

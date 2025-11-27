@@ -7,7 +7,11 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target node",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "mcp-proxy": "npx mcp-proxy --port 3000 -- bun run ./apple-mcp/src/index.ts",
+    "mcp-proxy:auth": "npx mcp-proxy --port 3000 --apiKey ${MCP_API_KEY:-changeme} -- bun run ./apple-mcp/src/index.ts",
+    "mcp-proxy:stateless": "npx mcp-proxy --port 3000 --stateless -- bun run ./apple-mcp/src/index.ts",
+    "mcp-proxy:debug": "npx mcp-proxy --port 3000 --debug -- bun run ./apple-mcp/src/index.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.5.0",

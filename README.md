@@ -35,13 +35,27 @@ git clone --recursive https://github.com/natesena/apple-mcp-http.git
 cd apple-mcp-http
 bun install
 
-# Start server
+# Option 1: Custom HTTP wrapper (full features)
 bun run dev
 
+# Option 2: Supergateway (zero-config alternative)
+bun run supergateway
+
 # Enable HTTPS via Tailscale (for remote access)
-tailscale funnel --bg 3001
+tailscale funnel --bg 3000
 tailscale serve status  # Get your https://<hostname>.<tailnet>.ts.net URL
 ```
+
+## Transport Options
+
+This repo provides two ways to expose apple-mcp over HTTP:
+
+| Method | Command | Best For |
+|--------|---------|----------|
+| **Custom Wrapper** | `bun run dev` | Full control, advanced security |
+| **Supergateway** | `bun run supergateway` | Quick setup, zero config |
+
+See [SUPERGATEWAY.md](./SUPERGATEWAY.md) for supergateway documentation.
 
 ## Installation
 
